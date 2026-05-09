@@ -1,233 +1,79 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
-void main() {
-  runApp(MyApp());
-}
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: HomePage(),
+      theme: ThemeData(primarySwatch: Colors.green, useMaterial3: true),
+      home: const HomePage(),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
+  const HomePage({super.key});
   @override
-  _HomePageState createState() => _HomePageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
   int selectedTab = 0;
-  PageController _pageController = PageController();
+  final String apiUrl = "https://69fe19ea8c70b15fa3ca375a.mockapi.io/assignments"; //Api
 
-  // 🔥 DATA STREAM
-  List<Map<String, dynamic>> data = [
-    {
-      "title": "Assignment 1",
-      "desc": "Kerjakan layout Flutter",
-      "icon": Icons.assignment,
-      "color": Colors.grey,
-      "comments": 2,
-      "opened": false,
-    },
-    {
-      "title": "Quiz Review",
-      "desc": "Pelajari Row & Column",
-      "icon": Icons.quiz,
-      "color": Colors.blue,
-      "comments": 1,
-      "opened": false,
-    },
-  ];
-
-  // 🔥 DATA PEOPLE
-  List<String> people = [
-    "Wibi",
-    "Andi",
-    "Sinta",
-    "Rina",
-    "Dodi"
-  ];
+  Future<List<dynamic>> fetchAssignments() async {
+    final response = await http.get(Uri.parse(apiUrl));
+    return response.statusCode == 200 ? jsonDecode(response.body) : throw Exception("Gagal");
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[200],
-
-      appBar: AppBar(
-        title: Text("Praktikum 3"),
-        backgroundColor: Colors.green,
-      ),
-
+      appBar: AppBar(title: const Text("Adsty Classroom KW"), backgroundColor: Colors.green, foregroundColor: Colors.white),
       body: Column(
         children: [
-
-          // 🔥 TAB (klik + animasi)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              tabItem("Stream", 0),
-              tabItem("Classwork", 1),
-              tabItem("People", 2),
-            ],
+            children: [_tabItem("Stream", 0), _tabItem("Classwork", 1)],
           ),
-
-          // 🔥 PAGEVIEW (BISA DI SWIPE)
-          Expanded(
-            child: PageView(
-              controller: _pageController,
-              onPageChanged: (index) {
-                setState(() {
-                  selectedTab = index;
-                });
-              },
-              children: [
-                buildStream(),
-                buildClasswork(),
-                buildPeople(),
-              ],
-            ),
-          )
+          Expanded(child: selectedTab == 0 ? _buildStream() : _buildClasswork()),
         ],
       ),
     );
   }
 
-  // 🔹 TAB ITEM
-  Widget tabItem(String title, int index) {
+  Widget _tabItem(String title, int index) {
     return GestureDetector(
-      onTap: () {
-        _pageController.animateToPage(
-          index,
-          duration: Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
-      },
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: 300),
-        padding: EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: selectedTab == index ? Colors.green : Colors.transparent,
-              width: 3,
-            ),
-          ),
-        ),
-        child: Text(
-          title,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: selectedTab == index ? Colors.green : Colors.grey,
-          ),
-        ),
+      onTap: () => setState(() => selectedTab = index),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 40),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: selectedTab == index ? Colors.green : Colors.transparent, width: 3))),
+        child: Text(title, style: TextStyle(color: selectedTab == index ? Colors.green : Colors.grey, fontWeight: FontWeight.bold)),
       ),
     );
   }
 
-  // 🔥 STREAM PAGE
-  Widget buildStream() {
-    return ListView.builder(
-      itemCount: data.length,
-      itemBuilder: (context, index) {
-        final item = data[index];
-
-        return GestureDetector(
-          onTap: () {
-            setState(() {
-              item["opened"] = true; // 🔥 badge hilang
-            });
-
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => DetailPage(item: item),
-              ),
-            );
-          },
-
-          child: Container(
-            margin: EdgeInsets.all(10),
-
-            child: Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
-              ),
-
-              child: Padding(
-                padding: EdgeInsets.all(12),
-
-                // 🔥 ROW UTAMA (WAJIB PRAKTIKUM)
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    // 🔥 AVATAR + BADGE
-                    Stack(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: item["color"],
-                          child: Icon(item["icon"], color: Colors.white),
-                        ),
-
-                        if (!item["opened"] && item["comments"] > 0)
-                          Positioned(
-                            right: 0,
-                            top: 0,
-                            child: Container(
-                              padding: EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(
-                                item["comments"].toString(),
-                                style: TextStyle(
-                                    color: Colors.white, fontSize: 10),
-                              ),
-                            ),
-                          )
-                      ],
-                    ),
-
-                    SizedBox(width: 10),
-
-                    // 🔥 EXPANDED (WAJIB)
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-
-                          Text(item["title"],
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16)),
-
-                          SizedBox(height: 5),
-
-                          Text(item["desc"]),
-
-                          SizedBox(height: 10),
-
-                          // 🔥 ROW + SPACER (WAJIB)
-                          Row(
-                            children: [
-                              Text("Comments: ${item["comments"]}"),
-
-                              Spacer(),
-
-                              Icon(Icons.arrow_forward_ios, size: 16),
-                            ],
-                          )
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+  Widget _buildStream() {
+    return FutureBuilder<List<dynamic>>(
+      future: fetchAssignments(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (snapshot.hasError) return const Center(child: Text("Gagal memuat data API"));
+        final data = snapshot.data!;
+        return ListView.builder(
+          itemCount: data.length,
+          itemBuilder: (context, index) => Card(
+            margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+            child: ListTile(
+              leading: const CircleAvatar(backgroundColor: Colors.green, child: Icon(Icons.assignment, color: Colors.white)),
+              title: Text(data[index]['title'], style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text("Oleh: ${data[index]['author']}"),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => DetailPage(item: data[index]))),
             ),
           ),
         );
@@ -235,97 +81,107 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // 🔥 CLASSWORK PAGE
-  Widget buildClasswork() {
-    return ListView(
-      children: [
-        ListTile(
-          leading: Icon(Icons.assignment),
-          title: Text("Tugas 1"),
-          subtitle: Text("Deadline besok"),
-        ),
-        ListTile(
-          leading: Icon(Icons.quiz),
-          title: Text("Quiz Flutter"),
-          subtitle: Text("Materi Row & Column"),
-        ),
-      ],
-    );
-  }
-
-  // 🔥 PEOPLE PAGE (BISA KOMEN)
-  Widget buildPeople() {
+  // Halaman Classwork 
+  Widget _buildClasswork() {
+    final List<String> topics = ["Pengenalan SI", "Siklus Hidup Pengembangan (SDLC)", "Basis Data Relasional", "UI/UX Design"];
     return ListView.builder(
-      itemCount: people.length,
-      itemBuilder: (context, index) {
-        return ListTile(
-          leading: CircleAvatar(
-            child: Text(people[index][0]),
-          ),
-          title: Text(people[index]),
-
-          trailing: IconButton(
-            icon: Icon(Icons.comment),
-
-            onPressed: () {
-              setState(() {
-                data[0]["comments"]++; // 🔥 masuk ke stream
-                data[0]["opened"] = false;
-              });
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text("${people[index]} memberi komentar"),
-                ),
-              );
-            },
-          ),
-        );
-      },
+      itemCount: topics.length,
+      itemBuilder: (context, index) => ListTile(
+        leading: const Icon(Icons.folder, color: Colors.orange),
+        title: Text(topics[index]),
+        subtitle: const Text("Materi PDF & Video"),
+        trailing: const Icon(Icons.download_done),
+      ),
     );
   }
 }
 
-// 🔥 HALAMAN DETAIL
+// HALAMAN DETAIL (Di sini tombol upload berada)
 class DetailPage extends StatelessWidget {
-  final Map item;
-
-  DetailPage({required this.item});
+  final dynamic item;
+  const DetailPage({super.key, required this.item});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(item["title"]),
-        backgroundColor: item["color"],
-      ),
-
+      appBar: AppBar(title: const Text("Detail Tugas")),
       body: Padding(
-        padding: EdgeInsets.all(16),
-
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            Text(item["title"],
-                style: TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.bold)),
-
-            SizedBox(height: 10),
-
-            Text(item["desc"]),
-
-            SizedBox(height: 20),
-
-            Text("Total Komentar: ${item["comments"]}"),
-
-            SizedBox(height: 20),
-
-            ElevatedButton(
-              onPressed: () {},
-              child: Text("View Task"),
-            )
+            Text(item['title'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.green)),
+            const SizedBox(height: 5),
+            Text("Deadline: ${item['dueDate']}", style: const TextStyle(color: Colors.red)),
+            const Divider(height: 30),
+            const Text("Instruksi Tugas:", style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            Text(item['desc'] ?? "Tidak ada deskripsi."),
+            const Spacer(),
+            // BUTTON JENIS 1: ElevatedButton untuk Upload
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.upload_file),
+                label: const Text("UPLOAD JAWABAN"),
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => UploadFormPage(taskTitle: item['title']))),
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// HALAMAN FORM INPUT (Validation & Post Simulation)
+class UploadFormPage extends StatefulWidget {
+  final String taskTitle;
+  const UploadFormPage({super.key, required this.taskTitle});
+
+  @override
+  State<UploadFormPage> createState() => _UploadFormPageState();
+}
+
+class _UploadFormPageState extends State<UploadFormPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _linkController = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Kirim Tugas")),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("Tugas: ${widget.taskTitle}", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 20),
+              TextFormField(
+                controller: _linkController,
+                decoration: const InputDecoration(labelText: "Link Tugas (Drive/GitHub)", border: OutlineInputBorder(), prefixIcon: Icon(Icons.link)),
+                validator: (value) => (value == null || !value.contains("http")) ? "Masukkan link valid (harus ada http)" : null,
+              ),
+              const SizedBox(height: 20),
+              // OutlinedButton
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () {
+                    if (_formKey.currentState!.validate()) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Tugas Berhasil Dikirim!")));
+                      Navigator.pop(context); // Kembali ke detail
+                    }
+                  },
+                  child: const Text("KIRIM SEKARANG"),
+                ),
+              )
+            ],
+          ),
         ),
       ),
     );
